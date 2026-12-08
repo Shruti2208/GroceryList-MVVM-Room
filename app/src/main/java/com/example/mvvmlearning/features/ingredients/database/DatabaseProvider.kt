@@ -7,10 +7,12 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.mvvmlearning.features.ingredients.model.ShoppingList
 
-object DatabaseProvider {//object creates one shared provider.
+/** Creates and shares one Room database per app process. */
+object DatabaseProvider {
     private var database: IngredientsDatabase? = null
     private val migration1To2 = object : Migration(1, 2) {
         override fun migrate(db: SupportSQLiteDatabase) {
+            // Groceries saved before bought status existed start as unbought.
             db.execSQL(
                 "ALTER TABLE ingredients " +
                         "ADD COLUMN isBought INTEGER NOT NULL DEFAULT 0"
@@ -20,6 +22,7 @@ object DatabaseProvider {//object creates one shared provider.
 
     private val migration2To3 = object : Migration(2, 3) {
         override fun migrate(db: SupportSQLiteDatabase) {
+            // Create the parent list before assigning any existing groceries to it.
             db.execSQL(
                 """
                 CREATE TABLE shopping_lists (
@@ -30,6 +33,7 @@ object DatabaseProvider {//object creates one shared provider.
             )
             insertDefaultShoppingList(db)
 
+            // Rebuild the table with a required list ID and a foreign key, then copy the old rows.
             db.execSQL(
                 """
                 CREATE TABLE ingredients_new (
@@ -50,12 +54,14 @@ object DatabaseProvider {//object creates one shared provider.
             )
             db.execSQL("DROP TABLE ingredients")
             db.execSQL("ALTER TABLE ingredients_new RENAME TO ingredients")
+            // Match the index Room creates for fresh installs and support queries by list ID.
             db.execSQL("CREATE INDEX index_ingredients_listId ON ingredients (listId)")
         }
     }
 
     private val seedDefaultList = object : RoomDatabase.Callback() {
         override fun onCreate(db: SupportSQLiteDatabase) {
+            // New databases start with the same list used for groceries migrated from older versions.
             insertDefaultShoppingList(db)
         }
     }
@@ -67,12 +73,13 @@ object DatabaseProvider {//object creates one shared provider.
         )
     }
 
-    @Synchronized//- prevents simultaneous calls from creating multiple instances.
+    // Synchronize first access so two callers cannot create separate instances.
+    @Synchronized
     fun getDatabase(context: Context): IngredientsDatabase {
-        return database ?: Room.databaseBuilder(//returns the existing database or builds it on the first call
-            context.applicationContext,//gives Room an app-wide context.
+        return database ?: Room.databaseBuilder(
+            context.applicationContext,
             IngredientsDatabase::class.java,
-            "ingredients.db",//is the database filename on the device.
+            "ingredients.db",
         ).addMigrations(migration1To2, migration2To3)
             .addCallback(seedDefaultList)
             .build().also {

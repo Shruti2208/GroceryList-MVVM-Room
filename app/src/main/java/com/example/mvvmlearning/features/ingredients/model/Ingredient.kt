@@ -6,6 +6,7 @@ import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+/** A grocery row that belongs to an existing shopping list via [listId]. */
 @Entity(
     tableName = "ingredients",
     foreignKeys = [
@@ -15,6 +16,7 @@ import androidx.room.PrimaryKey
             childColumns = ["listId"],
         ),
     ],
+    // Reads and bulk deletes use listId to find the rows for the open list.
     indices = [Index(value = ["listId"])],
 )
 data class Ingredient(

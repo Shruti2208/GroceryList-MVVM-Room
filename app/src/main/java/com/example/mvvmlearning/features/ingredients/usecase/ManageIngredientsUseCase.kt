@@ -2,6 +2,7 @@ package com.example.mvvmlearning.features.ingredients.usecase
 
 import com.example.mvvmlearning.features.ingredients.repository.IngredientsRepository
 
+/** Handles grocery write actions from the ViewModel. Room delivers the resulting rows through the read flow. */
 class ManageIngredientsUseCase(private val repo: IngredientsRepository) {
 
     suspend fun addItem(listId: Int, text: String) {

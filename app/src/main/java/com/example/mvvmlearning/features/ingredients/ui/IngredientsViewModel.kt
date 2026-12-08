@@ -19,12 +19,33 @@ import com.example.mvvmlearning.features.ingredients.repository.IngredientsRepos
 import com.example.mvvmlearning.features.ingredients.repository.ShoppingListsRepository
 import com.example.mvvmlearning.features.ingredients.usecase.ManageIngredientsUseCase
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 internal const val LIST_ID_ARG = "listId"
 
+/** The rows, controls, and overall shopping progress rendered by the grocery screen. */
+data class IngredientsUiState(
+    val searchText: String = "",
+    val selectedFilter: IngredientFilter = IngredientFilter.ALL,
+    val visibleItems: List<Ingredient> = emptyList(),
+    val boughtCount: Int = 0,
+    val totalCount: Int = 0,
+    val isLoading: Boolean = true,
+    val loadFailed: Boolean = false,
+) {
+    val hasBoughtItems: Boolean get() = boughtCount > 0
+}
+
+/** The selected grocery, available destinations, and status of its move dialog. */
 data class MoveIngredientUiState(
     val ingredient: Ingredient,
     val destinations: List<ShoppingList> = emptyList(),
@@ -37,24 +58,59 @@ class IngredientsViewModel(
     application: Application,
     savedStateHandle: SavedStateHandle,
 ) : AndroidViewModel(application) {
+    // The navigation argument scopes both observation and writes to the open list.
     private val listId = checkNotNull(savedStateHandle.get<Int>(LIST_ID_ARG))
     private val database = DatabaseProvider.getDatabase(application)
     private val repo: IngredientsRepository = IngredientsRepositoryImpl(database.ingredientDao())
     private val ingredientUseCase = ManageIngredientsUseCase(repo)
     private val listsRepository = ShoppingListsRepository(database.shoppingListDao())
 
-    // Keep database actions and refreshes in order, including rapid taps.
-    private val updateMutex = Mutex()
+    // Keep database writes in order, including rapid taps.
+    private val writeMutex = Mutex()
     private var loadDestinationsJob: Job? = null
 
-    var itemsList by mutableStateOf(emptyList<Ingredient>())
-        private set
+    private val searchText = MutableStateFlow("")
+    private val selectedFilter = MutableStateFlow(IngredientFilter.ALL)
+    private val groceryResults = repo.observeIngredients(listId)
+        .map { Result.success(it) }
+        .catch { error ->
+            // Give Compose a load error state if SQLite cannot read the list.
+            if (error !is SQLiteException) throw error
+            emit(Result.failure(error))
+        }
 
-    var selectedFilter by mutableStateOf(IngredientFilter.ALL)
-        private set
-
-    var hasBoughtItems by mutableStateOf(false)
-        private set
+    // Combine reuses the latest Room result when only the search text or filter changes.
+    val uiState: StateFlow<IngredientsUiState> = combine(
+        groceryResults,
+        searchText,
+        selectedFilter,
+    ) { result, text, filter ->
+        val groceries = result.getOrDefault(emptyList())
+        val query = text.trim()
+        val visibleItems = groceries.filter { item ->
+            val matchesFilter = when (filter) {
+                IngredientFilter.ALL -> true
+                IngredientFilter.TO_BUY -> !item.isBought
+                IngredientFilter.BOUGHT -> item.isBought
+            }
+            matchesFilter && item.name.contains(query, ignoreCase = true)
+        }
+        IngredientsUiState(
+            searchText = text,
+            selectedFilter = filter,
+            visibleItems = visibleItems,
+            // Progress describes the entire open list, including groceries hidden by the search or filter.
+            boughtCount = groceries.count { it.isBought },
+            totalCount = groceries.size,
+            isLoading = false,
+            loadFailed = result.isFailure,
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        // Keep observation alive briefly if Compose stops collecting during a configuration change.
+        started = SharingStarted.WhileSubscribed(5_000),
+        initialValue = IngredientsUiState(),
+    )
 
     var shoppingList by mutableStateOf<ShoppingList?>(null)
         private set
@@ -67,35 +123,38 @@ class IngredientsViewModel(
 
     init {
         viewModelScope.launch {
-            try {
-                shoppingList = listsRepository.getList(listId)
-                if (shoppingList != null) refreshItems()
+            shoppingList = try { // Load the list name and confirm the route points to a saved list.
+                listsRepository.getList(listId)
             } catch (_: SQLiteException) {
-                shoppingList = null
+                null
             } finally {
                 isLoadingList = false
             }
         }
     }
 
+    fun onSearchTextChanged(text: String) {
+        searchText.value = text
+    }
+
     fun selectFilter(filter: IngredientFilter) {
-        updateList { selectedFilter = filter }
+        selectedFilter.value = filter
     }
 
     fun addItem(text: String) {
-        updateList { ingredientUseCase.addItem(listId, text) }
+        writeIngredients { ingredientUseCase.addItem(listId, text) }
     }
 
     fun removeItem(id: Int) {
-        updateList { ingredientUseCase.removeItem(listId, id) }
+        writeIngredients { ingredientUseCase.removeItem(listId, id) }
     }
 
     fun setBought(id: Int, isBought: Boolean) {
-        updateList { ingredientUseCase.setBought(listId, id, isBought) }
+        writeIngredients { ingredientUseCase.setBought(listId, id, isBought) }
     }
 
     fun clearBought() {
-        updateList { ingredientUseCase.clearBought(listId) }
+        writeIngredients { ingredientUseCase.clearBought(listId) }
     }
 
     fun openMovePicker(ingredient: Ingredient) {
@@ -105,6 +164,7 @@ class IngredientsViewModel(
         moveIngredientState = picker
         loadDestinationsJob = viewModelScope.launch {
             try {
+                // The picker offers other lists only. The current list is the source.
                 val destinations = listsRepository.getLists().filter { it.id != listId }
                 moveIngredientState = picker.copy(destinations = destinations, isLoading = false)
             } catch (_: SQLiteException) {
@@ -115,6 +175,7 @@ class IngredientsViewModel(
 
     fun dismissMovePicker() {
         if (moveIngredientState?.isMoving == true) return
+        // Cancel a pending read so a dismissed picker stays closed when it finishes.
         loadDestinationsJob?.cancel()
         moveIngredientState = null
     }
@@ -125,15 +186,15 @@ class IngredientsViewModel(
 
         moveIngredientState = picker.copy(isMoving = true, error = null)
         viewModelScope.launch {
-            updateMutex.withLock {
+            writeMutex.withLock {
                 val moved = try {
                     ingredientUseCase.moveItem(picker.ingredient.id, listId, destinationListId)
                 } catch (_: SQLiteException) {
                     false
                 }
                 if (moved) {
+                    // Room emits the new source list after the move, so closing the dialog is enough here.
                     moveIngredientState = null
-                    refreshItems()
                 } else {
                     moveIngredientState = picker.copy(error = R.string.move_item_failed)
                 }
@@ -141,21 +202,9 @@ class IngredientsViewModel(
         }
     }
 
-    private fun updateList(action: suspend () -> Unit) {
+    private fun writeIngredients(action: suspend () -> Unit) {
         viewModelScope.launch {
-            updateMutex.withLock {
-                action()
-                refreshItems()
-            }
+            writeMutex.withLock { action() }
         }
-    }
-
-    private suspend fun refreshItems() {
-        itemsList = when (selectedFilter) {
-            IngredientFilter.ALL -> repo.getIngredients(listId)
-            IngredientFilter.TO_BUY -> repo.getUnboughtIngredients(listId)
-            IngredientFilter.BOUGHT -> repo.getBoughtIngredients(listId)
-        }
-        hasBoughtItems = repo.getBoughtIngredients(listId).isNotEmpty()
     }
 }

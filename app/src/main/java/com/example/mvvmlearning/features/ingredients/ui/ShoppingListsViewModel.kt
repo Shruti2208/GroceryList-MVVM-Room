@@ -14,6 +14,7 @@ import com.example.mvvmlearning.features.ingredients.model.ShoppingList
 import com.example.mvvmlearning.features.ingredients.repository.ShoppingListsRepository
 import kotlinx.coroutines.launch
 
+/** The list picker state, including the create form and its loading or validation feedback. */
 data class ShoppingListsUiState(
     val lists: List<ShoppingList> = emptyList(),
     val draft: String = "",
@@ -36,6 +37,7 @@ class ShoppingListsViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun loadLists() {
+        // Avoid a refresh while list creation is updating the same collection.
         if (uiState.isLoading || uiState.isSaving) return
 
         uiState = uiState.copy(isLoading = true, loadFailed = false)
@@ -53,6 +55,7 @@ class ShoppingListsViewModel(application: Application) : AndroidViewModel(applic
     }
 
     fun createList() {
+        // Guard against repeated taps and wait until the picker has finished its initial load.
         if (uiState.isLoading || uiState.loadFailed || uiState.isSaving) return
 
         val name = uiState.draft.trim()
@@ -65,6 +68,7 @@ class ShoppingListsViewModel(application: Application) : AndroidViewModel(applic
         viewModelScope.launch {
             try {
                 val list = repository.createList(name)
+                // The repository returns the persisted row, so it can be added to the picker immediately.
                 uiState = uiState.copy(lists = uiState.lists + list, draft = "", isSaving = false)
             } catch (_: SQLiteException) {
                 uiState = uiState.copy(isSaving = false, nameError = R.string.list_save_failed)

@@ -2,13 +2,15 @@ package com.example.mvvmlearning.features.ingredients.repository
 
 import com.example.mvvmlearning.features.ingredients.database.IngredientDao
 import com.example.mvvmlearning.features.ingredients.model.Ingredient
+import kotlinx.coroutines.flow.Flow
 
+/** Implements the grocery repository using Room's generated DAO. */
 class IngredientsRepositoryImpl(
     private val dao: IngredientDao,
 ) : IngredientsRepository {
 
-    override suspend fun getIngredients(listId: Int): List<Ingredient> {
-        return dao.getIngredients(listId)
+    override fun observeIngredients(listId: Int): Flow<List<Ingredient>> {
+        return dao.observeIngredients(listId)
     }
 
     override suspend fun addIngredient(listId: Int, name: String) {
@@ -24,19 +26,11 @@ class IngredientsRepositoryImpl(
     }
 
     override suspend fun moveIngredient(id: Int, sourceListId: Int, destinationListId: Int): Boolean {
+        // Room returns the number of changed rows. A stale or same-list move changes zero rows.
         return dao.moveIngredient(id, sourceListId, destinationListId) == 1
     }
 
     override suspend fun clearBoughtIngredients(listId: Int) {
         dao.clearBoughtIngredients(listId)
     }
-
-    override suspend fun getUnboughtIngredients(listId: Int): List<Ingredient> {
-        return dao.getUnboughtIngredients(listId)
-    }
-
-    override suspend fun getBoughtIngredients(listId: Int): List<Ingredient> {
-        return dao.getBoughtIngredients(listId)
-    }
-
 }

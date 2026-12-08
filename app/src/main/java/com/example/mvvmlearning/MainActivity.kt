@@ -21,11 +21,13 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -50,18 +52,21 @@ class MainActivity : ComponentActivity() {
             MVVMLearningTheme {
                 val navController = rememberNavController()
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
+                    // Apply the system bar padding here so each destination can use the remaining space.
                     NavHost(
                         navController = navController,
                         startDestination = SHOPPING_LISTS_ROUTE,
                         modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
                     ) {
                         composable(SHOPPING_LISTS_ROUTE) {
+                            // Navigation keeps this ViewModel with the picker while a grocery list is open.
                             val listsViewModel: ShoppingListsViewModel = viewModel()
                             ShoppingListsScreen(
                                 state = listsViewModel.uiState,
                                 onNameChanged = listsViewModel::onNameChanged,
                                 onCreateList = listsViewModel::createList,
                                 onOpenList = { id ->
+                                    // Ignore a second tap once the picker has started navigating away.
                                     if (navController.currentDestination?.route == SHOPPING_LISTS_ROUTE) {
                                         navController.navigate("$INGREDIENTS_ROUTE/$id")
                                     }
@@ -70,6 +75,7 @@ class MainActivity : ComponentActivity() {
                             )
                         }
                         composable(
+                            // The numeric ID becomes an argument in the detail ViewModel's SavedStateHandle.
                             route = "$INGREDIENTS_ROUTE/{$LIST_ID_ARG}",
                             arguments = listOf(navArgument(LIST_ID_ARG) { type = NavType.IntType }),
                         ) {
@@ -89,9 +95,12 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun IngredientsDestination(onBack: () -> Unit) {
+    // Each grocery destination owns its ViewModel. Compose collects its flow while the lifecycle is started.
     val ingredientsViewModel: IngredientsViewModel = viewModel()
+    val uiState by ingredientsViewModel.uiState.collectAsStateWithLifecycle()
     val list = ingredientsViewModel.shoppingList
     Column(modifier = Modifier.fillMaxSize()) {
+        // Keep the back button above the scrolling grocery content.
         TopAppBar(
             title = {},
             navigationIcon = {
@@ -126,7 +135,7 @@ private fun IngredientsDestination(onBack: () -> Unit) {
             }
             else -> IngredientsScreen(
                 listName = list.name,
-                itemsList = ingredientsViewModel.itemsList,
+                state = uiState,
                 onAdd = ingredientsViewModel::addItem,
                 onDelete = ingredientsViewModel::removeItem,
                 moveIngredientState = ingredientsViewModel.moveIngredientState,
@@ -135,9 +144,8 @@ private fun IngredientsDestination(onBack: () -> Unit) {
                 onMoveIngredient = ingredientsViewModel::moveIngredient,
                 onBoughtChanged = ingredientsViewModel::setBought,
                 onClearBought = ingredientsViewModel::clearBought,
-                selectedFilter = ingredientsViewModel.selectedFilter,
+                onSearchTextChanged = ingredientsViewModel::onSearchTextChanged,
                 onFilterChanged = ingredientsViewModel::selectFilter,
-                hasBoughtItems = ingredientsViewModel.hasBoughtItems,
             )
         }
     }

@@ -7,6 +7,7 @@ import com.example.mvvmlearning.features.ingredients.model.ShoppingList
 
 @Dao
 interface ShoppingListDao {
+    // Room returns the generated ID so the picker can open the saved list.
     @Insert
     suspend fun insertShoppingList(shoppingList: ShoppingList): Long
 

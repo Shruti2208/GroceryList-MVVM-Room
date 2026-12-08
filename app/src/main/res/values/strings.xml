@@ -16,4 +16,12 @@
     <string name="move_no_other_lists">Create another shopping list to move this item.</string>
     <string name="move_lists_load_failed">Couldn’t load destination lists.</string>
     <string name="move_item_failed">Couldn’t move this item.</string>
+    <string name="search_groceries">Search groceries</string>
+    <plurals name="grocery_progress">
+        <item quantity="one">%1$d of %2$d bought</item>
+        <item quantity="other">%1$d of %2$d bought</item>
+    </plurals>
+    <string name="groceries_load_failed">Couldn’t load groceries.</string>
+    <string name="no_matching_groceries">No matching groceries</string>
+    <string name="adjust_grocery_search">Try a different search or filter.</string>
 </resources>

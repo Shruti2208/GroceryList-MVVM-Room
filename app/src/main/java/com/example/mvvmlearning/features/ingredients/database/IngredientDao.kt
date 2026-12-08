@@ -4,14 +4,16 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.example.mvvmlearning.features.ingredients.model.Ingredient
+import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface IngredientDao {
     @Insert
     suspend fun insertIngredient(ingredient: Ingredient)
 
+    // Room reruns this query after changes to the ingredients table. Each result covers one list.
     @Query("SELECT * FROM ingredients WHERE listId = :listId ORDER BY id ASC")
-    suspend fun getIngredients(listId: Int): List<Ingredient>
+    fun observeIngredients(listId: Int): Flow<List<Ingredient>>
 
     @Query("DELETE FROM ingredients WHERE listId = :listId AND id = :id")
     suspend fun deleteIngredient(listId: Int, id: Int)
@@ -19,6 +21,7 @@ interface IngredientDao {
     @Query("UPDATE ingredients SET isBought = :isBought WHERE listId = :listId AND id = :id")
     suspend fun setBought(listId: Int, id: Int, isBought: Boolean)
 
+    // Moving changes the list ID in place, preserving the grocery ID and bought status.
     @Query(
         """
         UPDATE ingredients
@@ -28,12 +31,7 @@ interface IngredientDao {
     )
     suspend fun moveIngredient(id: Int, sourceListId: Int, destinationListId: Int): Int
 
+    // Grocery actions are list-scoped, including this bulk delete.
     @Query("DELETE FROM ingredients WHERE listId = :listId AND isBought = 1")
     suspend fun clearBoughtIngredients(listId: Int)
-
-    @Query("SELECT * FROM ingredients WHERE listId = :listId AND isBought = 0 ORDER BY id ASC")
-    suspend fun getUnboughtIngredients(listId: Int): List<Ingredient>
-
-    @Query("SELECT * FROM ingredients WHERE listId = :listId AND isBought = 1 ORDER BY id ASC")
-    suspend fun getBoughtIngredients(listId: Int): List<Ingredient>
 }

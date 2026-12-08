@@ -33,6 +33,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.example.mvvmlearning.R
 
+/** Displays saved lists and sends create, open, and retry events to the destination. */
 @Composable
 fun ShoppingListsScreen(
     state: ShoppingListsUiState,
@@ -43,6 +44,7 @@ fun ShoppingListsScreen(
     modifier: Modifier = Modifier,
 ) {
     val focusManager = LocalFocusManager.current
+    // The same submit condition applies to the keyboard and the Create list button.
     val canSubmit = !state.isLoading && !state.isSaving && !state.loadFailed
     val nameError = state.nameError
 
@@ -118,6 +120,7 @@ fun ShoppingListsScreen(
         items(state.lists, key = { it.id }) { list ->
             Surface(
                 onClick = {
+                    // Clear the form's focus before opening the selected list.
                     focusManager.clearFocus()
                     onOpenList(list.id)
                 },

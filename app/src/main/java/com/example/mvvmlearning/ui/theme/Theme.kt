@@ -7,6 +7,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
+// Material color roles give corresponding surfaces and content colors to screens in both themes.
 private val LightColorScheme = lightColorScheme(
     primary = Color(0xFF245C45),
     onPrimary = Color.White,
@@ -45,6 +46,7 @@ private val DarkColorScheme = darkColorScheme(
     error = Color(0xFFFFB4AB),
 )
 
+/** Applies the shared Material theme to all destinations and follows the system theme by default. */
 @Composable
 fun MVVMLearningTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
