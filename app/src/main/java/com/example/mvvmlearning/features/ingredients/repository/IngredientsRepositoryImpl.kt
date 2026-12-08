@@ -7,32 +7,36 @@ class IngredientsRepositoryImpl(
     private val dao: IngredientDao,
 ) : IngredientsRepository {
 
-    override suspend fun getIngredients(): List<Ingredient> {
-        return dao.getIngredients()
+    override suspend fun getIngredients(listId: Int): List<Ingredient> {
+        return dao.getIngredients(listId)
     }
 
-    override suspend fun addIngredient(name: String) {
-        dao.insertIngredient(Ingredient(name = name))
+    override suspend fun addIngredient(listId: Int, name: String) {
+        dao.insertIngredient(Ingredient(name = name, listId = listId))
     }
 
-    override suspend fun deleteIngredient(id: Int) {
-        dao.deleteIngredient(id)
+    override suspend fun deleteIngredient(listId: Int, id: Int) {
+        dao.deleteIngredient(listId, id)
     }
 
-    override suspend fun setBought(id: Int, isBought: Boolean) {
-        dao.setBought(id, isBought)
+    override suspend fun setBought(listId: Int, id: Int, isBought: Boolean) {
+        dao.setBought(listId, id, isBought)
     }
 
-    override suspend fun clearBoughtIngredients() {
-        dao.clearBoughtIngredients()
+    override suspend fun moveIngredient(id: Int, sourceListId: Int, destinationListId: Int): Boolean {
+        return dao.moveIngredient(id, sourceListId, destinationListId) == 1
     }
 
-    override suspend fun getUnboughtIngredients(): List<Ingredient> {
-        return dao.getUnboughtIngredients()
+    override suspend fun clearBoughtIngredients(listId: Int) {
+        dao.clearBoughtIngredients(listId)
     }
 
-    override suspend fun getBoughtIngredients(): List<Ingredient> {
-        return dao.getBoughtIngredients()
+    override suspend fun getUnboughtIngredients(listId: Int): List<Ingredient> {
+        return dao.getUnboughtIngredients(listId)
+    }
+
+    override suspend fun getBoughtIngredients(listId: Int): List<Ingredient> {
+        return dao.getBoughtIngredients(listId)
     }
 
 }

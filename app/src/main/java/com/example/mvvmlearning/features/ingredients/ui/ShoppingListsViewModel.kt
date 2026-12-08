@@ -1,0 +1,74 @@
+package com.example.mvvmlearning.features.ingredients.ui
+
+import android.app.Application
+import android.database.sqlite.SQLiteException
+import androidx.annotation.StringRes
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.mvvmlearning.R
+import com.example.mvvmlearning.features.ingredients.database.DatabaseProvider
+import com.example.mvvmlearning.features.ingredients.model.ShoppingList
+import com.example.mvvmlearning.features.ingredients.repository.ShoppingListsRepository
+import kotlinx.coroutines.launch
+
+data class ShoppingListsUiState(
+    val lists: List<ShoppingList> = emptyList(),
+    val draft: String = "",
+    val isLoading: Boolean = false,
+    val loadFailed: Boolean = false,
+    val isSaving: Boolean = false,
+    @get:StringRes val nameError: Int? = null,
+)
+
+class ShoppingListsViewModel(application: Application) : AndroidViewModel(application) {
+    private val repository = ShoppingListsRepository(
+        DatabaseProvider.getDatabase(application).shoppingListDao(),
+    )
+
+    var uiState by mutableStateOf(ShoppingListsUiState())
+        private set
+
+    init {
+        loadLists()
+    }
+
+    fun loadLists() {
+        if (uiState.isLoading || uiState.isSaving) return
+
+        uiState = uiState.copy(isLoading = true, loadFailed = false)
+        viewModelScope.launch {
+            try {
+                uiState = uiState.copy(lists = repository.getLists(), isLoading = false)
+            } catch (_: SQLiteException) {
+                uiState = uiState.copy(isLoading = false, loadFailed = true)
+            }
+        }
+    }
+
+    fun onNameChanged(name: String) {
+        uiState = uiState.copy(draft = name, nameError = null)
+    }
+
+    fun createList() {
+        if (uiState.isLoading || uiState.loadFailed || uiState.isSaving) return
+
+        val name = uiState.draft.trim()
+        if (name.isEmpty()) {
+            uiState = uiState.copy(nameError = R.string.list_name_required)
+            return
+        }
+
+        uiState = uiState.copy(isSaving = true, nameError = null)
+        viewModelScope.launch {
+            try {
+                val list = repository.createList(name)
+                uiState = uiState.copy(lists = uiState.lists + list, draft = "", isSaving = false)
+            } catch (_: SQLiteException) {
+                uiState = uiState.copy(isSaving = false, nameError = R.string.list_save_failed)
+            }
+        }
+    }
+}

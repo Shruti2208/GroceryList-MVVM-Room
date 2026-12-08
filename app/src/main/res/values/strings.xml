@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">My Groceries</string>
+    <string name="shopping_lists">Shopping lists</string>
+    <string name="all_lists">All lists</string>
+    <string name="list_name">List name</string>
+    <string name="create_list">Create list</string>
+    <string name="list_name_required">Enter a list name.</string>
+    <string name="list_save_failed">Couldn’t save the list. Try again.</string>
+    <string name="lists_load_failed">Couldn’t load your shopping lists.</string>
+    <string name="list_unavailable">This shopping list is unavailable.</string>
+    <string name="retry">Retry</string>
+    <string name="move_to">Move to…</string>
+    <string name="grocery_actions">Actions for %1$s</string>
+    <string name="delete_grocery">Delete %1$s</string>
+    <string name="move_item_title">Move %1$s</string>
+    <string name="move_no_other_lists">Create another shopping list to move this item.</string>
+    <string name="move_lists_load_failed">Couldn’t load destination lists.</string>
+    <string name="move_item_failed">Couldn’t move this item.</string>
 </resources>

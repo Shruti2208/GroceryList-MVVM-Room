@@ -1,28 +1,26 @@
 package com.example.mvvmlearning.features.ingredients.usecase
 
-import com.example.mvvmlearning.features.ingredients.model.Ingredient
 import com.example.mvvmlearning.features.ingredients.repository.IngredientsRepository
 
 class ManageIngredientsUseCase(private val repo: IngredientsRepository) {
 
-    suspend fun addItem(text: String): List<Ingredient> {
-        repo.addIngredient(text)
-        return repo.getIngredients()
+    suspend fun addItem(listId: Int, text: String) {
+        repo.addIngredient(listId, text)
     }
 
-    suspend fun removeItem(id: Int) : List<Ingredient>{
-        repo.deleteIngredient(id)
-        return repo.getIngredients()
-
+    suspend fun removeItem(listId: Int, id: Int) {
+        repo.deleteIngredient(listId, id)
     }
 
-    suspend fun setBought(id: Int, isBought: Boolean): List<Ingredient> {
-        repo.setBought(id, isBought)
-        return repo.getIngredients()
+    suspend fun setBought(listId: Int, id: Int, isBought: Boolean) {
+        repo.setBought(listId, id, isBought)
     }
 
-    suspend fun clearBought(): List<Ingredient> {
-        repo.clearBoughtIngredients()
-        return repo.getIngredients()
+    suspend fun moveItem(id: Int, sourceListId: Int, destinationListId: Int): Boolean {
+        return repo.moveIngredient(id, sourceListId, destinationListId)
+    }
+
+    suspend fun clearBought(listId: Int) {
+        repo.clearBoughtIngredients(listId)
     }
 }

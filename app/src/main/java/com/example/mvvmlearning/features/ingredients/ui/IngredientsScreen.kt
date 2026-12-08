@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,11 +16,17 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -27,26 +34,33 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
+import com.example.mvvmlearning.R
 import com.example.mvvmlearning.features.ingredients.model.IngredientFilter
 import com.example.mvvmlearning.features.ingredients.model.Ingredient
 
 @Composable
 fun IngredientsScreen(
+    listName: String,
     itemsList: List<Ingredient>,
     onAdd: (String) -> Unit,
     onDelete: (Int) -> Unit,
+    moveIngredientState: MoveIngredientUiState?,
+    onOpenMovePicker: (Ingredient) -> Unit,
+    onDismissMovePicker: () -> Unit,
+    onMoveIngredient: (Int) -> Unit,
     modifier: Modifier = Modifier,
     onBoughtChanged: (Int, Boolean) -> Unit,
     onClearBought: () -> Unit,
@@ -62,6 +76,14 @@ fun IngredientsScreen(
             onAdd(name)
             input = ""
         }
+    }
+
+    if (moveIngredientState != null) {
+        MoveIngredientDialog(
+            state = moveIngredientState,
+            onDismiss = onDismissMovePicker,
+            onMove = onMoveIngredient,
+        )
     }
 
     Column(
@@ -82,13 +104,9 @@ fun IngredientsScreen(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    text = "My groceries",
+                    text = listName,
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "A little planning. A better shop.",
-                    style = MaterialTheme.typography.bodyMedium,
                 )
             }
         }
@@ -209,6 +227,7 @@ fun IngredientsScreen(
                 contentPadding = PaddingValues(bottom = 16.dp),
             ) {
                 items(itemsList, key = { it.id }) { ingredient ->
+                    var actionsExpanded by remember { mutableStateOf(false) }
                     Surface(
                         shape = RoundedCornerShape(16.dp),
                         color = if (ingredient.isBought) {
@@ -219,10 +238,8 @@ fun IngredientsScreen(
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     ) {
                         Row(
-                            modifier = Modifier.fillMaxWidth().padding(
-                                start = 8.dp, end = 8.dp, top = 8.dp, bottom = 8.dp,
-                            ),
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Checkbox(
@@ -233,22 +250,47 @@ fun IngredientsScreen(
                             )
                             Text(
                                 text = ingredient.name,
+                                modifier = Modifier.weight(1f),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Medium,
-                                modifier = Modifier.weight(1f),
                                 textDecoration = if (ingredient.isBought) {
                                     TextDecoration.LineThrough
                                 } else {
                                     TextDecoration.None
                                 },
                             )
-                            TextButton(
-                                onClick = { onDelete(ingredient.id) },
-                                modifier = Modifier.semantics {
-                                    contentDescription = "Delete ${ingredient.name}"
-                                },
-                            ) {
-                                Text("Delete", color = MaterialTheme.colorScheme.error)
+                            Box {
+                                IconButton(onClick = { actionsExpanded = true }) {
+                                    Icon(
+                                        painter = painterResource(R.drawable.ic_more_vert),
+                                        contentDescription = stringResource(
+                                            R.string.grocery_actions,
+                                            ingredient.name,
+                                        ),
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = actionsExpanded,
+                                    onDismissRequest = { actionsExpanded = false },
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.move_to)) },
+                                        onClick = {
+                                            actionsExpanded = false
+                                            onOpenMovePicker(ingredient)
+                                        },
+                                    )
+                                }
+                            }
+                            IconButton(onClick = { onDelete(ingredient.id) }) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_delete),
+                                    contentDescription = stringResource(
+                                        R.string.delete_grocery,
+                                        ingredient.name,
+                                    ),
+                                    tint = MaterialTheme.colorScheme.error,
+                                )
                             }
                         }
                     }
@@ -256,4 +298,49 @@ fun IngredientsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun MoveIngredientDialog(
+    state: MoveIngredientUiState,
+    onDismiss: () -> Unit,
+    onMove: (Int) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.move_item_title, state.ingredient.name)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                val error = state.error
+                if (error != null) {
+                    Text(stringResource(error), color = MaterialTheme.colorScheme.error)
+                }
+                if (state.isLoading || state.isMoving) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                if (state.destinations.isEmpty() && !state.isLoading && error == null) {
+                    Text(stringResource(R.string.move_no_other_lists))
+                }
+                if (state.destinations.isNotEmpty()) {
+                    LazyColumn(modifier = Modifier.heightIn(max = 240.dp)) {
+                        items(state.destinations, key = { it.id }) { destination ->
+                            Surface(
+                                onClick = { onMove(destination.id) },
+                                enabled = !state.isMoving,
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(12.dp),
+                            ) {
+                                Text(destination.name, modifier = Modifier.padding(12.dp))
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss, enabled = !state.isMoving) {
+                Text(stringResource(android.R.string.cancel))
+            }
+        },
+    )
 }
