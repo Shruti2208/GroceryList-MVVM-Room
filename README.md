@@ -1,61 +1,56 @@
 # My Groceries — Kotlin, MVVM & Room
 
-A grocery checklist built with Kotlin, Jetpack Compose, and Room to practise Android MVVM architecture and local database storage.
+A Kotlin and Jetpack Compose app for managing multiple shopping lists. It was built to practise Android MVVM, reactive UI state, and local storage with Room.
 
-Add groceries, mark them as bought, and filter your list while shopping. Items and their bought status stay saved when the app closes.
+## Screenshots
 
-<img src="docs/groceries.png" alt="My Groceries showing filters and saved grocery items" width="320">
+<p>
+  <img src="docs/shopping-lists.png" alt="Dark violet shopping-list picker showing My Groceries, Weekly Shop, and Party" width="280">
+  <img src="docs/groceries.png" alt="Weekly Shop showing grocery search, status filters, and progress at two of five bought" width="280">
+</p>
 
 ## Features
 
-- Add and delete grocery items.
-- Mark items as bought with a checkbox and strike-through.
-- Filter by All, To buy, or Bought.
-- Clear all bought items in one action.
-- Save the list locally with Room.
-- Support light and dark themes.
+- Create and open multiple shopping lists. Groceries and their bought status are saved locally.
+- Add, delete, and mark groceries as bought. Clear bought items from the open list in one action.
+- Search groceries by name and filter by **All**, **To buy**, or **Bought**. The progress counter shows the total for the open list.
+- Move a grocery to another list from its three-dot menu. Its bought status moves with it.
+- Open lists from the dark violet picker and shop in a light checklist with an always-visible delete icon on each row.
 
 ## Architecture
 
-The project groups code by feature. The ingredients feature uses this structure.
+[`MainActivity`](app/src/main/java/com/example/mvvmlearning/MainActivity.kt) sets up the Android window and starts [`GroceryApp`](app/src/main/java/com/example/mvvmlearning/ui/GroceryApp.kt). `GroceryApp` owns navigation and screen themes. Each route connects its ViewModel to the screen it displays.
 
 ```text
 features/ingredients/
-├── database/
-│   ├── DatabaseProvider.kt
-│   ├── IngredientDao.kt
-│   └── IngredientsDatabase.kt
-├── model/
-│   ├── Ingredient.kt
-│   └── IngredientFilter.kt
-├── repository/
-│   ├── IngredientsRepository.kt
-│   └── IngredientsRepositoryImpl.kt
-├── usecase/
-│   └── ManageIngredientsUseCase.kt
+├── database/                Room tables, migrations, and queries
+├── model/                   Groceries, lists, and filters
+├── repository/              Access to stored groceries and lists
+├── usecase/                 Grocery write actions
 └── ui/
-    ├── IngredientsScreen.kt
-    └── IngredientsViewModel.kt
+    ├── components/          Shared add button and name dialog
+    ├── detail/              Grocery route, screen, header, search, rows, and dialogs
+    ├── picker/              List picker route, screen, artwork, and list cards
+    ├── IngredientsViewModel.kt
+    └── ShoppingListsViewModel.kt
 ```
 
-User actions follow this path.
+Grocery write actions follow this path.
 
 ```text
 Compose screen → ViewModel → Use case → Repository → Room DAO
 ```
 
-The ViewModel exposes Compose state and runs suspend database operations using coroutines in `viewModelScope`. Use cases coordinate changes through the repository. Filter selections call repository queries from the ViewModel. After a change, the ViewModel reloads the selected filter and updates the screen.
+The grocery ViewModel runs writes in `viewModelScope`. It combines the Room flow for the selected list with the search text and filter to produce the screen state. The route collects that state, and the screen passes the relevant values and callbacks to its widgets.
 
 The repository interface declares data operations, and `IngredientsRepositoryImpl` delegates them to the DAO.
 
 ## Room concepts practised
 
-- An entity with an automatically generated primary key.
-- Insert, read, update, and delete operations.
-- SQL queries for filtering and clearing bought items.
-- Updating and deleting rows by their IDs.
-- A migration from database version 1 to 2 that adds `isBought` while preserving existing rows.
-- A shared database instance created with the application context.
+- Room entities with generated IDs and an indexed foreign key from groceries to shopping lists.
+- Observable reads via `Flow` and suspend writes scoped to the selected list.
+- A single SQL update to move a grocery by changing its list ID.
+- Version 1 → 2 adds bought status. Version 2 → 3 assigns existing groceries to **My Groceries** while preserving their IDs, names, and bought status.
 
 The database is stored on the device as `ingredients.db`. The selected filter returns to All when the app restarts.
 
@@ -76,10 +71,10 @@ The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
 
 ## Try it
 
-1. Add a few groceries and check one as bought.
-2. Switch between All, To buy, and Bought.
-3. Delete an item from a filtered list.
-4. Close and reopen the app to confirm the saved items and bought status remain.
-5. Clear bought items and confirm the remaining groceries stay in the list.
+1. Create **Weekly Shop** and **Party** from the picker.
+2. Open Weekly Shop and add **Milk**, **Oat milk**, and **Bread**.
+3. Search for `milk`, select **To buy**, and check off Milk. Only Oat milk stays visible, and progress updates to **1 of 3 bought**.
+4. Select **All**, clear the search, then use **Move to…** on Milk to move it to Party. Open Party and confirm Milk is still checked.
+5. Close and reopen the app to confirm both lists and their saved groceries persist.
 
-This is a learning project. It uses one-time suspend queries followed by explicit refreshes. Automated feature tests and database migration tests are future work.
+This is a learning project. Automated feature tests and database migration tests are future work.

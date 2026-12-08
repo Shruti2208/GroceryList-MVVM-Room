@@ -1,9 +1,15 @@
 <resources>
     <string name="app_name">My Groceries</string>
+    <string name="picker_title">My\nGroceries</string>
     <string name="shopping_lists">Shopping lists</string>
     <string name="all_lists">All lists</string>
     <string name="list_name">List name</string>
     <string name="create_list">Create list</string>
+    <string name="new_list">New list</string>
+    <string name="add_item">Add item</string>
+    <string name="grocery_name">Grocery name</string>
+    <string name="add_first_grocery">Tap Add item to add your first grocery.</string>
+    <string name="clear_bought_items">Clear bought items</string>
     <string name="list_name_required">Enter a list name.</string>
     <string name="list_save_failed">Couldn’t save the list. Try again.</string>
     <string name="lists_load_failed">Couldn’t load your shopping lists.</string>
