@@ -37,6 +37,7 @@ data class IngredientsUiState(
     val searchText: String = "",
     val selectedFilter: IngredientFilter = IngredientFilter.ALL,
     val visibleItems: List<Ingredient> = emptyList(),
+    val sortAlphabetically: Boolean = false,
     val boughtCount: Int = 0,
     val totalCount: Int = 0,
     val isLoading: Boolean = true,
@@ -71,6 +72,7 @@ class IngredientsViewModel(
 
     private val searchText = MutableStateFlow("")
     private val selectedFilter = MutableStateFlow(IngredientFilter.ALL)
+    private val sortAlphabetically = MutableStateFlow(false)
     private val groceryResults = repo.observeIngredients(listId)
         .map { Result.success(it) }
         .catch { error ->
@@ -79,12 +81,13 @@ class IngredientsViewModel(
             emit(Result.failure(error))
         }
 
-    // Combine reuses the latest Room result when only the search text or filter changes.
+    // Combine reuses the latest Room result when only the search, filter, or sort setting changes.
     val uiState: StateFlow<IngredientsUiState> = combine(
         groceryResults,
         searchText,
         selectedFilter,
-    ) { result, text, filter ->
+        sortAlphabetically,
+    ) { result, text, filter, sortAZ ->
         val groceries = result.getOrDefault(emptyList())
         val query = text.trim()
         val visibleItems = groceries.filter { item ->
@@ -98,7 +101,12 @@ class IngredientsViewModel(
         IngredientsUiState(
             searchText = text,
             selectedFilter = filter,
-            visibleItems = visibleItems,
+            sortAlphabetically = sortAZ,
+            visibleItems = if (sortAZ) {
+                visibleItems.sortedBy { it.name.lowercase() }
+            } else {
+                visibleItems
+            },
             // Progress describes the entire open list, including groceries hidden by the search or filter.
             boughtCount = groceries.count { it.isBought },
             totalCount = groceries.size,
@@ -139,6 +147,10 @@ class IngredientsViewModel(
 
     fun selectFilter(filter: IngredientFilter) {
         selectedFilter.value = filter
+    }
+
+    fun onSortChanged(enabled: Boolean) {
+        sortAlphabetically.value = enabled
     }
 
     fun addItem(text: String) {

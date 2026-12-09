@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
@@ -33,9 +34,11 @@ import com.example.mvvmlearning.features.ingredients.model.IngredientFilter
 internal fun GrocerySearchAndFilters(
     searchText: String,
     selectedFilter: IngredientFilter,
+    sortAlphabetically: Boolean,
     searchEnabled: Boolean,
     onSearchTextChanged: (String) -> Unit,
     onFilterChanged: (IngredientFilter) -> Unit,
+    onSortChanged: (Boolean) -> Unit,
 ) {
     Column(
         modifier = Modifier.padding(bottom = 11.dp),
@@ -47,6 +50,11 @@ internal fun GrocerySearchAndFilters(
             onValueChange = onSearchTextChanged,
         )
         GroceryFilterPills(selectedFilter = selectedFilter, onFilterChanged = onFilterChanged)
+        FilterChip(
+            selected = sortAlphabetically,
+            onClick = { onSortChanged(!sortAlphabetically) },
+            label = { Text(stringResource(R.string.sort_alphabetically)) },
+        )
     }
 }
 

@@ -23,6 +23,7 @@
     <string name="move_lists_load_failed">Couldn’t load destination lists.</string>
     <string name="move_item_failed">Couldn’t move this item.</string>
     <string name="search_groceries">Search groceries</string>
+    <string name="sort_alphabetically">A–Z</string>
     <plurals name="grocery_progress">
         <item quantity="one">%1$d of %2$d bought</item>
         <item quantity="other">%1$d of %2$d bought</item>

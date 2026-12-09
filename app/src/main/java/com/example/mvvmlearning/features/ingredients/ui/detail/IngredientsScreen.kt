@@ -45,6 +45,7 @@ internal fun IngredientsScreen(
     onClearBought: () -> Unit,
     onSearchTextChanged: (String) -> Unit,
     onFilterChanged: (IngredientFilter) -> Unit,
+    onSortChanged: (Boolean) -> Unit,
 ) {
     var showAddDialog by rememberSaveable { mutableStateOf(false) }
     val colors = MaterialTheme.colorScheme
@@ -84,9 +85,11 @@ internal fun IngredientsScreen(
                 GrocerySearchAndFilters(
                     searchText = state.searchText,
                     selectedFilter = state.selectedFilter,
+                    sortAlphabetically = state.sortAlphabetically,
                     searchEnabled = !state.isLoading && !state.loadFailed,
                     onSearchTextChanged = onSearchTextChanged,
                     onFilterChanged = onFilterChanged,
+                    onSortChanged = onSortChanged,
                 )
             }
 

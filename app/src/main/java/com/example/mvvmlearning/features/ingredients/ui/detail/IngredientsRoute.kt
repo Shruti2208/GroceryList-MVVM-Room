@@ -38,6 +38,7 @@ internal fun IngredientsRoute(onBack: () -> Unit) {
                 onClearBought = viewModel::clearBought,
                 onSearchTextChanged = viewModel::onSearchTextChanged,
                 onFilterChanged = viewModel::selectFilter,
+                onSortChanged = viewModel::onSortChanged,
             )
         } else {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
