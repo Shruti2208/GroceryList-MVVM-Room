@@ -3,9 +3,10 @@ package com.example.mvvmlearning.features.ingredients.repository
 import com.example.mvvmlearning.features.ingredients.database.IngredientDao
 import com.example.mvvmlearning.features.ingredients.model.Ingredient
 import kotlinx.coroutines.flow.Flow
+import javax.inject.Inject
 
 /** Implements the grocery repository using Room's generated DAO. */
-class IngredientsRepositoryImpl(
+class IngredientsRepositoryImpl @Inject constructor(
     private val dao: IngredientDao,
 ) : IngredientsRepository {
 

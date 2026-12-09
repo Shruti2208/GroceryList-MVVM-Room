@@ -10,15 +10,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.mvvmlearning.R
 import com.example.mvvmlearning.features.ingredients.ui.IngredientsViewModel
 
 /** Connects the grocery destination's ViewModel to its screen and keeps Back available while loading. */
 @Composable
 internal fun IngredientsRoute(onBack: () -> Unit) {
-    val viewModel: IngredientsViewModel = viewModel()
+    val viewModel: IngredientsViewModel = hiltViewModel()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val list = viewModel.shoppingList
 

@@ -7,11 +7,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mvvmlearning.R
 import com.example.mvvmlearning.features.ingredients.database.DatabaseProvider
 import com.example.mvvmlearning.features.ingredients.model.ShoppingList
 import com.example.mvvmlearning.features.ingredients.repository.ShoppingListsRepository
+import dagger.hilt.android.lifecycle.HiltViewModel
+import jakarta.inject.Inject
 import kotlinx.coroutines.launch
 
 /** The list picker state, including the create form and its loading or validation feedback. */
@@ -23,11 +26,10 @@ data class ShoppingListsUiState(
     val isSaving: Boolean = false,
     @get:StringRes val nameError: Int? = null,
 )
-
-class ShoppingListsViewModel(application: Application) : AndroidViewModel(application) {
-    private val repository = ShoppingListsRepository(
-        DatabaseProvider.getDatabase(application).shoppingListDao(),
-    )
+@HiltViewModel
+class ShoppingListsViewModel @Inject constructor(
+private val repository: ShoppingListsRepository,
+) : ViewModel() {
 
     var uiState by mutableStateOf(ShoppingListsUiState())
         private set

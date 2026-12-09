@@ -1,23 +1,22 @@
 package com.example.mvvmlearning.features.ingredients.ui
 
-import android.app.Application
 import android.database.sqlite.SQLiteException
 import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.mvvmlearning.R
-import com.example.mvvmlearning.features.ingredients.database.DatabaseProvider
 import com.example.mvvmlearning.features.ingredients.model.Ingredient
 import com.example.mvvmlearning.features.ingredients.model.IngredientFilter
 import com.example.mvvmlearning.features.ingredients.model.ShoppingList
 import com.example.mvvmlearning.features.ingredients.repository.IngredientsRepository
-import com.example.mvvmlearning.features.ingredients.repository.IngredientsRepositoryImpl
 import com.example.mvvmlearning.features.ingredients.repository.ShoppingListsRepository
 import com.example.mvvmlearning.features.ingredients.usecase.ManageIngredientsUseCase
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -55,16 +54,15 @@ data class MoveIngredientUiState(
     @get:StringRes val error: Int? = null,
 )
 
-class IngredientsViewModel(
-    application: Application,
+@HiltViewModel
+class IngredientsViewModel @Inject constructor(
+    private val repo: IngredientsRepository,
+    private val ingredientUseCase: ManageIngredientsUseCase,
+    private val listsRepository: ShoppingListsRepository,
     savedStateHandle: SavedStateHandle,
-) : AndroidViewModel(application) {
+) : ViewModel() {
     // The navigation argument scopes both observation and writes to the open list.
     private val listId = checkNotNull(savedStateHandle.get<Int>(LIST_ID_ARG))
-    private val database = DatabaseProvider.getDatabase(application)
-    private val repo: IngredientsRepository = IngredientsRepositoryImpl(database.ingredientDao())
-    private val ingredientUseCase = ManageIngredientsUseCase(repo)
-    private val listsRepository = ShoppingListsRepository(database.shoppingListDao())
 
     // Keep database writes in order, including rapid taps.
     private val writeMutex = Mutex()
